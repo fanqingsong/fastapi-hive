@@ -3,7 +3,6 @@ import types
 
 import pytest
 from fastapi import FastAPI
-
 from fastapi_hive.ioc_framework.application_runner import (
     ApplicationRunner,
     ApplicationRunnerCaller,

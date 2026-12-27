@@ -1,17 +1,13 @@
 import sys
+from typing import Annotated
 
 from fastapi import APIRouter
-from starlette.requests import Request
-
-from example.foundation.lifecycle import RequestStamp
-from example.endpoints_package1.showcase.beans import LazyProbe, PrimaryGreeter
 from fastapi_hive.ioc_framework.decorators import Qualifier, resolve_params
 from fastapi_hive.ioc_framework.registry import Inject
+from starlette.requests import Request
 
-try:
-    from typing import Annotated
-except ImportError:  # Python 3.8
-    from typing_extensions import Annotated
+from example.endpoints_package1.showcase.beans import LazyProbe, PrimaryGreeter
+from example.foundation.lifecycle import RequestStamp
 
 router = APIRouter()
 
@@ -32,16 +28,17 @@ def _entry_points():
         selected = entry_points().select(group="hive.autoconfigure")
     except AttributeError:
         selected = entry_points().get("hive.autoconfigure", [])
-    return ["%s = %s" % (item.name, item.value) for item in selected]
+    return [f"{item.name} = {item.value}" for item in selected]
 
 
 def _qualified(hive, request):
     try:
         return resolve_params(read_qualified, hive, request)
     except Exception as exc:
+        major, minor = sys.version_info[:2]
         return {
             "error": exc.__class__.__name__,
-            "python": "%s.%s" % sys.version_info[:2],
+            "python": f"{major}.{minor}",
         }
 
 

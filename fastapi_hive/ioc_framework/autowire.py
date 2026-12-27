@@ -1,5 +1,6 @@
 import inspect
-from typing import Any, Callable, get_origin, get_type_hints
+from collections.abc import Callable
+from typing import Any, get_origin, get_type_hints
 
 from fastapi import FastAPI
 from starlette.requests import Request

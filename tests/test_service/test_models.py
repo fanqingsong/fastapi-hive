@@ -1,15 +1,14 @@
 
 import pytest
-
+from example.endpoints_package1.house_price import config
 from example.endpoints_package1.house_price.schema.payload import HousePredictionPayload
 from example.endpoints_package1.house_price.schema.prediction import HousePredictionResult
 from example.endpoints_package1.house_price.service.implement import HousePriceModel
-from example.endpoints_package1.house_price import config
 
 
 def test_prediction(test_client) -> None:
     model_path = config.DEFAULT_MODEL_PATH
-    hpp = HousePredictionPayload.parse_obj({
+    hpp = HousePredictionPayload.model_validate({
         "median_income_in_block": 8.3252,
         "median_house_age_in_block": 41,
         "average_rooms": 6,

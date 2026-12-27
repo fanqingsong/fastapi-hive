@@ -1,7 +1,6 @@
 
 
 import secrets
-from typing import Optional
 
 from fastapi import HTTPException, Security
 from fastapi.security.api_key import APIKeyHeader
@@ -14,7 +13,7 @@ from example.foundation.messages import AUTH_REQ, NO_API_KEY
 api_key = APIKeyHeader(name="token", auto_error=False)
 
 
-def validate_header(header: Optional[str]) -> bool:
+def validate_header(header: str | None) -> bool:
     if header is None:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail=NO_API_KEY, headers={}
@@ -26,7 +25,7 @@ def validate_header(header: Optional[str]) -> bool:
     return True
 
 
-def validate_request(header: Optional[str] = Security(api_key)) -> bool:
+def validate_request(header: str | None = Security(api_key)) -> bool:
     return validate_header(header)
 
 

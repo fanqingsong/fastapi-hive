@@ -1,9 +1,8 @@
 import anyio
 from fastapi import FastAPI
-
+from fastapi_hive.ioc_framework.decorators import component, foundation
 from fastapi_hive.ioc_framework.foundation_container import FoundationMeta
 from fastapi_hive.ioc_framework.foundation_hooks import FoundationHooks
-from fastapi_hive.ioc_framework.decorators import component, foundation
 
 
 @component(scope="request")

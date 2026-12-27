@@ -1,4 +1,5 @@
 from fastapi_hive.ioc_framework.decorators import autoconfigure, provides
+
 from example.foundation.auth.implement import validate_http_request
 
 

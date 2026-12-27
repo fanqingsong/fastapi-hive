@@ -1,8 +1,5 @@
-import sys
-
-from starlette.testclient import TestClient
-
 from example.main import get_app
+from starlette.testclient import TestClient
 
 
 def test_feature_tour_covers_hive_capabilities(test_client) -> None:
@@ -41,10 +38,7 @@ def test_feature_tour_covers_hive_capabilities(test_client) -> None:
     assert body["hooks"]["endpoint"] == "showcase"
     assert body["autoconfigure"]["import_path"].endswith("ImportedAuto")
 
-    if sys.version_info >= (3, 9):
-        assert body["qualifier"] == {"formal": "Hello", "casual": "Hi"}
-    else:
-        assert "error" in body["qualifier"]
+    assert body["qualifier"] == {"formal": "Hello", "casual": "Hi"}
 
     trace = body["hooks"]["lifecycle"]
     assert trace[0] == "configure"

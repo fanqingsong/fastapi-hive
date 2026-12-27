@@ -65,7 +65,7 @@ Folders are set in such layout. Each endpoint chooses its URL prefix when it mou
 
 ## Requirements
 
-Python 3.8–3.13
+Python 3.10–3.14
 
 FastAPI Hive Framework stands on the shoulders of giants:
 
@@ -97,7 +97,7 @@ Third, install the required packages for running demo in your local environment 
 <small>Note: You can reference demo code to make up your own app in anywhere. </small>
 
 ```bash
-pip3 install -r requirements.txt
+pip3 install -e ".[example]"
 ``` 
 
 
@@ -117,8 +117,7 @@ print(str(uuid.uuid4()))
 Start the example from this repository so it uses the local checkout, not the PyPI release.
 
 ```bash
-pip3 install -e .
-pip3 install -r requirements.txt
+pip3 install -e ".[example]"
 uvicorn example.main:app --reload
 ```
 
@@ -155,10 +154,10 @@ This runs the configured test, coverage, and code-quality environments.
 ## Package and Upload
 
 For maintainer of this project, please follow:
-Before these action, change version in setup.py
+Before these actions, change the version in `pyproject.toml`.
 
 ```bash
-python3 setup.py sdist
+python3 -m build
 
 twine upload dist/*
 

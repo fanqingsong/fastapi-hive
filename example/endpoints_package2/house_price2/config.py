@@ -1,3 +1,5 @@
+from pathlib import Path
 
-
-DEFAULT_MODEL_PATH = "./example/endpoints_package2/house_price2/model/lin_reg_california_housing_model.joblib"
+DEFAULT_MODEL_PATH = str(
+    Path(__file__).resolve().parent / "model" / "lin_reg_california_housing_model.joblib"
+)

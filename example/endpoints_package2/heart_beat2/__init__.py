@@ -1,7 +1,7 @@
-from example.endpoints_package2.heart_beat2.router.implement import router
-
 from fastapi_hive.ioc_framework.decorators import endpoint
 from fastapi_hive.ioc_framework.endpoint_hooks import EndpointHooks
+
+from example.endpoints_package2.heart_beat2.router.implement import router
 
 
 @endpoint(name="heart_beat2", order=1)

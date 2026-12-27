@@ -1,42 +1,74 @@
 import inspect
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, List, Optional, get_args, get_origin, get_type_hints
+from typing import Any, get_args, get_origin, get_type_hints
 
 from fastapi import FastAPI
 from starlette.requests import Request
 
-
 BUILTIN_EXTRAS = {FastAPI, Request}
+
+_PRIMITIVE_HINTS = {
+    int,
+    str,
+    float,
+    bool,
+    bytes,
+    bytearray,
+    complex,
+    list,
+    dict,
+    tuple,
+    set,
+    frozenset,
+    type(None),
+    Any,
+}
+
+
+def is_injectable_hint(hint: Any) -> bool:
+    """Return True when a type hint can name a Hive bean or built-in extra."""
+    if hint is None:
+        return False
+    key = unwrap_hint(hint)
+    if key in BUILTIN_EXTRAS:
+        return True
+    if key in _PRIMITIVE_HINTS:
+        return False
+    origin = get_origin(key)
+    if origin in {list, dict, tuple, set, frozenset}:
+        return False
+    return True
 
 
 @dataclass
 class BeanCondition:
-    on_import: Optional[str] = None
-    on_missing: Optional[Any] = None
-    on_bean: Optional[Any] = None
-    enabled_when: Optional[str] = None
-    profiles: Optional[List[str]] = None
-    on_property: Optional[str] = None
+    on_import: str | None = None
+    on_missing: Any | None = None
+    on_bean: Any | None = None
+    enabled_when: str | None = None
+    profiles: list[str] | None = None
+    on_property: str | None = None
 
 
 @dataclass
 class BeanDefinition:
     key: Any
-    owner_cls: Optional[type]
-    method_name: Optional[str]
-    deps: List[Any]
+    owner_cls: type | None
+    method_name: str | None
+    deps: list[Any]
     scope: str = "app"
     source: str = "scan"
     conditions: BeanCondition = field(default_factory=BeanCondition)
-    autoconfigure_name: Optional[str] = None
+    autoconfigure_name: str | None = None
     order: int = 0
-    after: List[str] = field(default_factory=list)
-    before: List[str] = field(default_factory=list)
+    after: list[str] = field(default_factory=list)
+    before: list[str] = field(default_factory=list)
     lazy: bool = False
     primary: bool = False
 
 
-def merge_conditions(base: Optional[BeanCondition], extra: Optional[BeanCondition]) -> BeanCondition:
+def merge_conditions(base: BeanCondition | None, extra: BeanCondition | None) -> BeanCondition:
     left = base or BeanCondition()
     right = extra or BeanCondition()
     return BeanCondition(
@@ -51,6 +83,7 @@ def merge_conditions(base: Optional[BeanCondition], extra: Optional[BeanConditio
 
 def inject_key_from_default(default: Any) -> Any:
     from fastapi.params import Depends as DependsParam
+
     from fastapi_hive.ioc_framework.registry import HiveKey
 
     if isinstance(default, DependsParam) and isinstance(default.dependency, HiveKey):
@@ -90,7 +123,7 @@ def unwrap_hint(hint: Any) -> Any:
     return hint
 
 
-def infer_deps(func: Callable) -> List[Any]:
+def infer_deps(func: Callable) -> list[Any]:
     try:
         hints = get_type_hints(func, include_extras=True)
     except Exception:
@@ -110,6 +143,8 @@ def infer_deps(func: Callable) -> List[Any]:
             continue
         hint = hints.get(name)
         if hint is None:
+            continue
+        if not is_injectable_hint(hint):
             continue
         key = qualifier_from_hint(hint) or unwrap_hint(hint)
         if key in BUILTIN_EXTRAS:
@@ -146,7 +181,7 @@ def definition_from_component(cls: type, source: str = "scan") -> BeanDefinition
     )
 
 
-def definitions_from_class(cls: type, source: str) -> List[BeanDefinition]:
+def definitions_from_class(cls: type, source: str) -> list[BeanDefinition]:
     from fastapi_hive.ioc_framework.decorators import collect_providers
 
     auto = getattr(cls, "__hive_autoconfigure__", None) or {}

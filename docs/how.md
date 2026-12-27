@@ -15,6 +15,8 @@ cd fastapi-hive
 pip3 install .
 ```
 
+FastAPI Hive supports Python 3.10 through Python 3.14.
+
 
 ---
 

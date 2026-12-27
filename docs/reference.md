@@ -12,7 +12,8 @@ All configuarable parameters are listed below.
 | ----- | ---- | ---- |
 | FOUNDATION_PACKAGE_PATH | foundation path | "./foundation" |
 | ENDPOINT_PACKAGE_PATHS | endpoint package paths | ["./endpoints"] |
-| API_PREFIX | all api prefix, usual for version, such as "v1" | "" |
+| API_PREFIX | stored hive prefix for conditions such as `on_property`; endpoints still mount their own router prefixes | "" |
+| ENABLE_PROCESS_TIME_HEADER | add `X-Process-Time` on each response | False |
 | ACTIVE_PROFILES | profiles that enable a decorated module | [] |
 | FEATURES | feature flags read by enabled_when | {} |
 | AUTOCONFIGURE_ENABLED | load `hive.autoconfigure` entry points and imports | True |

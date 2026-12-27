@@ -1,5 +1,4 @@
 import pytest
-
 from fastapi_hive.ioc_framework.autoconfigure import scanned_modules
 from fastapi_hive.ioc_framework.endpoint_container import (
     EndpointContainer,

@@ -7,7 +7,6 @@ AUTOCONFIGURE_EXCLUDE in bootstrap settings.
 """
 
 from fastapi import FastAPI
-
 from fastapi_hive.ioc_framework.decorators import (
     autoconfigure,
     component,

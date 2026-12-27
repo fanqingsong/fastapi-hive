@@ -1,4 +1,5 @@
-from typing import Any, Dict, List, Optional
+import threading
+from typing import Any
 
 from fastapi import FastAPI
 from starlette.requests import Request
@@ -8,16 +9,17 @@ from fastapi_hive.ioc_framework.registry import HiveRegistry, _call_if_request_d
 
 
 class HiveContext:
-    def __init__(self, app: Optional[FastAPI] = None):
+    def __init__(self, app: FastAPI | None = None):
         self.app = app
-        self.definitions: List[BeanDefinition] = []
-        self._by_key: Dict[Any, BeanDefinition] = {}
+        self.definitions: list[BeanDefinition] = []
+        self._by_key: dict[Any, BeanDefinition] = {}
         self.app_cache = HiveRegistry()
-        self._owners: Dict[type, Any] = {}
-        self._creating: List[Any] = []
-        self.autoconfigure_classes: List[type] = []
+        self._owners: dict[type, Any] = {}
+        self._local = threading.local()
+        self._lock = threading.RLock()
+        self.autoconfigure_classes: list[type] = []
 
-    def add_definitions(self, definitions: List[BeanDefinition]) -> None:
+    def add_definitions(self, definitions: list[BeanDefinition]) -> None:
         self.definitions.extend(definitions)
         for item in definitions:
             existing = self._by_key.get(item.key)
@@ -38,23 +40,39 @@ class HiveContext:
     def keys(self):
         return list(self._by_key)
 
-    def get(self, key: Any, request: Optional[Request] = None, invoke_request_dep: bool = False):
-        request_cache = None
-        if request is not None:
-            request_cache = getattr(request.state, "hive", None)
-            if request_cache is not None and request_cache.has(key):
-                value = request_cache.get(key)
-                return _call_if_request_dependency(value, request) if invoke_request_dep else value
-        if self.app_cache.has(key):
-            value = self.app_cache.get(key)
-            return _call_if_request_dependency(value, request) if invoke_request_dep and request else value
-        if key not in self._by_key:
-            raise KeyError(f"Hive dependency {key!r} is not registered")
-        value = self._create(self._by_key[key], request)
-        self._store(self._by_key[key], value, request)
-        return _call_if_request_dependency(value, request) if invoke_request_dep and request else value
+    def owner(self, cls: type, extras=None, request: Request | None = None):
+        return self._owner(cls, extras or {}, request)
 
-    def _store(self, definition: BeanDefinition, value: Any, request: Optional[Request]) -> None:
+    def get(self, key: Any, request: Request | None = None, invoke_request_dep: bool = False):
+        with self._lock:
+            request_cache = None
+            if request is not None:
+                request_cache = getattr(request.state, "hive", None)
+                if request_cache is not None and request_cache.has(key):
+                    value = request_cache.get(key)
+                    return (
+                        _call_if_request_dependency(value, request)
+                        if invoke_request_dep
+                        else value
+                    )
+            if self.app_cache.has(key):
+                value = self.app_cache.get(key)
+                return (
+                    _call_if_request_dependency(value, request)
+                    if invoke_request_dep and request
+                    else value
+                )
+            if key not in self._by_key:
+                raise KeyError(f"Hive dependency {key!r} is not registered")
+            value = self._create(self._by_key[key], request)
+            self._store(self._by_key[key], value, request)
+            return (
+                _call_if_request_dependency(value, request)
+                if invoke_request_dep and request
+                else value
+            )
+
+    def _store(self, definition: BeanDefinition, value: Any, request: Request | None) -> None:
         if definition.scope == "transient":
             return
         if definition.scope == "request":
@@ -68,15 +86,22 @@ class HiveContext:
             return
         self.app_cache.register(definition.key, value)
 
-    def _create(self, definition: BeanDefinition, request: Optional[Request]):
-        if definition.key in self._creating:
-            cycle = self._creating + [definition.key]
+    def _creating(self) -> list[Any]:
+        stack = getattr(self._local, "stack", None)
+        if stack is None:
+            stack = []
+            self._local.stack = stack
+        return stack
+
+    def _create(self, definition: BeanDefinition, request: Request | None):
+        creating = self._creating()
+        if definition.key in creating:
+            cycle = creating + [definition.key]
             raise ValueError(f"circular hive dependency: {cycle}")
-        self._creating.append(definition.key)
+        creating.append(definition.key)
         try:
             from fastapi_hive.ioc_framework.decorators import (
                 call_injected_sync,
-                create_hook,
                 resolve_params,
             )
 
@@ -92,9 +117,9 @@ class HiveContext:
             kwargs = resolve_params(definition.owner_cls.__init__, self, request, extras)
             return definition.owner_cls(**kwargs)
         finally:
-            self._creating.pop()
+            creating.pop()
 
-    def _owner(self, cls: type, extras: dict, request: Optional[Request]):
+    def _owner(self, cls: type, extras: dict, request: Request | None):
         if cls in self._owners:
             return self._owners[cls]
         from fastapi_hive.ioc_framework.decorators import create_hook
@@ -118,7 +143,7 @@ class HiveContext:
                     )
         self._topo_sort(graph)
 
-    def _topo_sort(self, graph: Dict[Any, List[Any]]) -> List[Any]:
+    def _topo_sort(self, graph: dict[Any, list[Any]]) -> list[Any]:
         incoming = {key: 0 for key in graph}
         for key, deps in graph.items():
             for dep in deps:

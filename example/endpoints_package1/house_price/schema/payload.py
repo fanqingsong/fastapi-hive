@@ -1,5 +1,5 @@
 
-from typing import List
+
 from pydantic import BaseModel
 
 
@@ -14,7 +14,7 @@ class HousePredictionPayload(BaseModel):
     block_longitude: float
 
 
-def payload_to_list(hpp: HousePredictionPayload) -> List:
+def payload_to_list(hpp: HousePredictionPayload) -> list:
     return [
         hpp.median_income_in_block,
         hpp.median_house_age_in_block,

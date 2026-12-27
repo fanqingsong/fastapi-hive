@@ -1,7 +1,6 @@
 """Loaded by hive.runners.imports, not owned by a foundation module."""
 
 from fastapi import FastAPI
-
 from fastapi_hive.ioc_framework.application_runner import ApplicationRunner
 from fastapi_hive.ioc_framework.decorators import runner
 from fastapi_hive.ioc_framework.registry import Inject

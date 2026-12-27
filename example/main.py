@@ -10,10 +10,10 @@ if _repo_root in sys.path:
 sys.path.insert(0, _repo_root)
 
 from fastapi import FastAPI
-from loguru import logger
-from example.foundation.config import (APP_NAME, APP_VERSION, IS_DEBUG)
-
 from fastapi_hive.ioc_framework import IoCFramework
+from loguru import logger
+
+from example.foundation.config import APP_NAME, APP_VERSION, IS_DEBUG
 
 
 def get_app() -> FastAPI:
@@ -32,6 +32,7 @@ def get_app() -> FastAPI:
             ],
             "active_profiles": ["demo"],
             "features": {"db": True, "audit": True},
+            "enable_process_time_header": True,
             "autoconfigure": {
                 "enabled": True,
                 "imports": ["example.starters.imported_auto:ImportedAuto"],

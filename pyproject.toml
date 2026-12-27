@@ -1,0 +1,89 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastapi-hive"
+version = "1.1.0"
+description = "Capability-oriented FastAPI framework with IoC, lifecycle hooks, and auto-configuration"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Qingsong Fan", email = "qsfan@qq.com" }]
+keywords = ["fastapi", "ioc", "dependency-injection", "foundations", "endpoints"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+    "Framework :: FastAPI",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.100.0",
+    "loguru>=0.4.1",
+    "dependency-injector>=4.40.0",
+]
+
+[project.optional-dependencies]
+example = [
+    "uvicorn>=0.23.0",
+    "requests>=2.22.0",
+    "numpy>=1.18.1",
+    "scikit-learn>=0.22.1",
+    "joblib>=0.14.1",
+    "fastapi-sqlalchemy",
+    "sqlalchemy>=1.4",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "httpx>=0.24",
+    "ruff>=0.6",
+    "tox>=4.0",
+    "mkdocs-material>=9.0",
+    "build>=1.0",
+    "twine>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/fanqingsong/fastapi-hive"
+Documentation = "https://fanqingsong.github.io/fastapi-hive/"
+Issues = "https://github.com/fanqingsong/fastapi-hive/issues"
+
+[tool.setuptools.packages.find]
+include = ["fastapi_hive*"]
+
+[tool.setuptools.package-data]
+fastapi_hive = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["fastapi_hive"]
+branch = true
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["fastapi_hive", "tests", "example"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"example/main.py" = ["E402"]

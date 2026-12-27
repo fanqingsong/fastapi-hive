@@ -1,9 +1,9 @@
 from fastapi import FastAPI
-
-from example.endpoints_package1.showcase.router.implement import router
 from fastapi_hive.ioc_framework.decorators import endpoint, provides
 from fastapi_hive.ioc_framework.endpoint_container import EndpointMeta
 from fastapi_hive.ioc_framework.endpoint_hooks import EndpointHooks
+
+from example.endpoints_package1.showcase.router.implement import router
 
 
 @endpoint(name="showcase", order=5, profiles=["demo"], enabled_when="audit")

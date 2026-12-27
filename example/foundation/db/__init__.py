@@ -1,16 +1,15 @@
 from fastapi import FastAPI
-from fastapi_sqlalchemy import db
-
-from fastapi_hive.ioc_framework.foundation_hooks import FoundationHooks
 from fastapi_hive.ioc_framework.decorators import (
     autoconfigure,
     conditional,
     foundation,
     provides,
 )
+from fastapi_hive.ioc_framework.foundation_hooks import FoundationHooks
 from fastapi_hive.ioc_framework.registry import Inject
-from example.foundation.db.implement import Base, create_all_tables, add_db_middleware
+from fastapi_sqlalchemy import db
 
+from example.foundation.db.implement import Base, add_db_middleware, create_all_tables
 
 __all__ = ['Base']
 

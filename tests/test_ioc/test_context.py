@@ -1,12 +1,11 @@
 from fastapi import APIRouter, FastAPI
-from pydantic import BaseModel
-from starlette.testclient import TestClient
-
 from fastapi_hive.ioc_framework.autowire import apply_autowire
 from fastapi_hive.ioc_framework.beans import definition_from_component, definitions_from_class
 from fastapi_hive.ioc_framework.context import HiveContext
 from fastapi_hive.ioc_framework.decorators import component, provides
 from fastapi_hive.ioc_framework.registry import HiveRegistry
+from pydantic import BaseModel
+from starlette.testclient import TestClient
 
 
 class Engine:
@@ -41,7 +40,7 @@ def test_circular_dependency_fails():
             return "a"
 
     # force deps graph a -> b -> a
-    from fastapi_hive.ioc_framework.beans import BeanDefinition, BeanCondition
+    from fastapi_hive.ioc_framework.beans import BeanDefinition
 
     context = HiveContext()
     context.add_definitions([

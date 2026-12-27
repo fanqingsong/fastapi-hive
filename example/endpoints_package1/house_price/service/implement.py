@@ -1,19 +1,19 @@
 
 
-from typing import List
 
 import joblib
 import numpy as np
 from loguru import logger
 
+from example.endpoints_package1.house_price.schema.payload import (
+    HousePredictionPayload,
+    payload_to_list,
+)
+from example.endpoints_package1.house_price.schema.prediction import HousePredictionResult
 from example.foundation.messages import NO_VALID_PAYLOAD
 
-from example.endpoints_package1.house_price.schema.payload import (
-    HousePredictionPayload, payload_to_list)
-from example.endpoints_package1.house_price.schema.prediction import HousePredictionResult
 
-
-class HousePriceModel(object):
+class HousePriceModel:
 
     RESULT_UNIT_FACTOR = 100000
 
@@ -28,7 +28,7 @@ class HousePriceModel(object):
         if not hasattr(self.model, "positive"):
             self.model.positive = False
 
-    def _pre_process(self, payload: HousePredictionPayload) -> List:
+    def _pre_process(self, payload: HousePredictionPayload) -> list:
         logger.debug("Pre-processing payload.")
         result = np.asarray(payload_to_list(payload)).reshape(1, -1)
         return result
@@ -40,7 +40,7 @@ class HousePriceModel(object):
         hpp = HousePredictionResult(median_house_value=human_readable_unit)
         return hpp
 
-    def _predict(self, features: List) -> np.ndarray:
+    def _predict(self, features: list) -> np.ndarray:
         logger.debug("Predicting.")
         prediction_result = self.model.predict(features)
         return prediction_result

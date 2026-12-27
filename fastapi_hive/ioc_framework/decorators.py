@@ -1,6 +1,7 @@
 import inspect
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Callable, List, Optional, Sequence, Tuple, Type, get_type_hints
+from typing import Any, get_type_hints
 
 from fastapi.params import Depends as DependsParam
 
@@ -13,8 +14,8 @@ class HiveMeta:
     role: str
     name: str
     order: int = 0
-    profiles: Optional[List[str]] = None
-    enabled_when: Optional[str] = None
+    profiles: list[str] | None = None
+    enabled_when: str | None = None
 
 
 def _attach(cls: type, role: str, name: str, order: int, profiles, enabled_when) -> type:
@@ -40,8 +41,8 @@ LIFECYCLE_METHODS = frozenset({
 })
 
 
-def foundation(name: str, order: int = 0, profiles: Optional[Sequence[str]] = None,
-                enabled_when: Optional[str] = None) -> Callable:
+def foundation(name: str, order: int = 0, profiles: Sequence[str] | None = None,
+                enabled_when: str | None = None) -> Callable:
     def wrap(cls: type) -> type:
         _attach(cls, "foundation", name, order, profiles, enabled_when)
         collect_providers(cls)
@@ -50,8 +51,8 @@ def foundation(name: str, order: int = 0, profiles: Optional[Sequence[str]] = No
     return wrap
 
 
-def endpoint(name: str, order: int = 0, profiles: Optional[Sequence[str]] = None,
-             enabled_when: Optional[str] = None) -> Callable:
+def endpoint(name: str, order: int = 0, profiles: Sequence[str] | None = None,
+             enabled_when: str | None = None) -> Callable:
     def wrap(cls: type) -> type:
         _attach(cls, "endpoint", name, order, profiles, enabled_when)
         collect_providers(cls)
@@ -60,8 +61,8 @@ def endpoint(name: str, order: int = 0, profiles: Optional[Sequence[str]] = None
     return wrap
 
 
-def runner(name: str, order: int = 0, profiles: Optional[Sequence[str]] = None,
-           enabled_when: Optional[str] = None) -> Callable:
+def runner(name: str, order: int = 0, profiles: Sequence[str] | None = None,
+           enabled_when: str | None = None) -> Callable:
     def wrap(cls: type) -> type:
         _attach(cls, "runner", name, order, profiles, enabled_when)
         collect_providers(cls)
@@ -87,7 +88,9 @@ class Qualifier:
         self.name = name
 
 
-def component(key: Any = None, scope: str = "app", primary: bool = False, lazy: bool = False) -> Callable:
+def component(
+    key: Any = None, scope: str = "app", primary: bool = False, lazy: bool = False
+) -> Callable:
     if scope not in ("app", "request", "transient"):
         raise ValueError(f"component scope must be 'app', 'request' or 'transient', got {scope!r}")
 
@@ -106,8 +109,8 @@ def component(key: Any = None, scope: str = "app", primary: bool = False, lazy: 
 def autoconfigure(
     name: str,
     order: int = 0,
-    after: Optional[Sequence[str]] = None,
-    before: Optional[Sequence[str]] = None,
+    after: Sequence[str] | None = None,
+    before: Sequence[str] | None = None,
 ) -> Callable:
     def wrap(cls: type) -> type:
         existing = getattr(cls, "__hive_autoconfigure__", None) or {}
@@ -125,12 +128,12 @@ def autoconfigure(
 
 
 def conditional(
-    on_import: Optional[str] = None,
+    on_import: str | None = None,
     on_missing: Any = None,
     on_bean: Any = None,
-    enabled_when: Optional[str] = None,
-    profiles: Optional[Sequence[str]] = None,
-    on_property: Optional[str] = None,
+    enabled_when: str | None = None,
+    profiles: Sequence[str] | None = None,
+    on_property: str | None = None,
 ) -> Callable:
     condition = BeanCondition(
         on_import=on_import,
@@ -168,11 +171,11 @@ def is_enabled(meta: HiveMeta, config) -> bool:
     return True
 
 
-def collect_hooks(module, *, role: str) -> List[type]:
+def collect_hooks(module, *, role: str) -> list[type]:
     if module is None:
         return []
 
-    hooks: List[type] = []
+    hooks: list[type] = []
     seen = set()
     for obj in list(vars(module).values()):
         if not isinstance(obj, type) or obj in seen:
@@ -192,7 +195,7 @@ class ProviderSpec:
     scope: str
 
 
-def _callable_func(value: Any) -> Optional[Callable]:
+def _callable_func(value: Any) -> Callable | None:
     if isinstance(value, (staticmethod, classmethod)):
         return value.__func__
     if inspect.isfunction(value) or inspect.ismethod(value):
@@ -200,7 +203,7 @@ def _callable_func(value: Any) -> Optional[Callable]:
     return None
 
 
-def collect_providers(cls: type) -> List[ProviderSpec]:
+def collect_providers(cls: type) -> list[ProviderSpec]:
     specs = {}
     for klass in reversed(cls.__mro__):
         if klass is object:
@@ -265,26 +268,31 @@ def resolve_params(func: Callable, context, request=None, extras=None) -> dict:
             kwargs[name] = extras[hint]
             continue
         if hint is not None:
-            from fastapi_hive.ioc_framework.beans import qualifier_from_hint, unwrap_hint
+            from fastapi_hive.ioc_framework.beans import (
+                is_injectable_hint,
+                qualifier_from_hint,
+                unwrap_hint,
+            )
 
-            key = qualifier_from_hint(hint) or unwrap_hint(hint)
-            if key in extras:
-                kwargs[name] = extras[key]
+            if is_injectable_hint(hint):
+                key = qualifier_from_hint(hint) or unwrap_hint(hint)
+                if key in extras:
+                    kwargs[name] = extras[key]
+                    continue
+                kwargs[name] = _context_get(context, key, request)
                 continue
-            kwargs[name] = _context_get(context, key, request)
-            continue
         if param.default is not inspect.Parameter.empty:
             continue
         raise TypeError(f"Cannot inject parameter {name!r} of {func.__qualname__}")
     return kwargs
 
 
-def create_hook(cls: Type, context, extras=None, request=None) -> Any:
+def create_hook(cls: type, context, extras=None, request=None) -> Any:
     kwargs = resolve_params(cls.__init__, context, request, extras)
     return cls(**kwargs)
 
 
-def select_hooks(pairs: Sequence[Tuple[type, Any]], config) -> List[Tuple[type, Any]]:
+def select_hooks(pairs: Sequence[tuple[type, Any]], config) -> list[tuple[type, Any]]:
     chosen = [(cls, meta) for cls, meta in pairs if is_enabled(cls.__hive__, config)]
     chosen.sort(key=lambda item: (item[0].__hive__.order, item[0].__hive__.name))
     return chosen

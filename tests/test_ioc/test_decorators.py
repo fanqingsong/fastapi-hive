@@ -3,25 +3,24 @@ import types
 
 import pytest
 from fastapi import FastAPI
-from starlette.testclient import TestClient
-
-from fastapi_hive.ioc_framework.foundation_hooks import FoundationHooks
+from fastapi_hive.ioc_framework.beans import definitions_from_class
+from fastapi_hive.ioc_framework.context import HiveContext
 from fastapi_hive.ioc_framework.decorators import (
     collect_hooks,
     collect_providers,
-    foundation,
     create_hook,
     endpoint,
+    foundation,
     invoke,
     invoke_sync,
     provides,
     select_hooks,
 )
-from fastapi_hive.ioc_framework.beans import definitions_from_class
-from fastapi_hive.ioc_framework.context import HiveContext
 from fastapi_hive.ioc_framework.endpoint_hooks import EndpointHooks
+from fastapi_hive.ioc_framework.foundation_hooks import FoundationHooks
 from fastapi_hive.ioc_framework.ioc_config import IoCConfig
-from fastapi_hive.ioc_framework.registry import Inject, HiveRegistry, resolve
+from fastapi_hive.ioc_framework.registry import HiveRegistry, Inject, resolve
+from starlette.testclient import TestClient
 
 
 def test_collect_decorated_hook_skips_undecorated_class():

@@ -49,13 +49,14 @@ endpoint for every service module which expose routers on swagger API page.
 FastAPI Hive Framework loads packages of foundations and endpoints, It covers the foundation and enpoint common initialization requirements, and provide hooks mechanism to startup/shutdown environment. Endpoints mount their own routers from startup hooks.
 
 so the overview of precedure:
-* loading foundations
+* loading foundations (recursive package walk for beans; `@foundation` only on the package root)
 * loading endpoints (recursive package walk for beans; `@endpoint` only on the package root)
 * collect bean definitions from scan + `hive.autoconfigure` entry points + `AUTOCONFIGURE_IMPORTS`
 * filter with `@conditional` (static checks, then `on_bean` / `on_missing` rounds)
 * run `configure()` (foundation hooks and accepted autoconfigure classes)
 * `HiveContext.refresh()` creates app-scoped singletons
-* call startup hooks
+* install Hive startup/shutdown on the FastAPI lifespan
+* call startup hooks when the ASGI server starts the app
 
 ---
 
@@ -66,6 +67,10 @@ There are serveral stages in startup hooks calling stages:
 * call endpoints' startup hooks one by one. `@endpoint` classes must be defined in the endpoint package root (`__init__.py`). Mount `APIRouter` instances here with `app.include_router`.
 * call foundations' after_endpoint_startup hooks one by one
 * call application runners (`@runner`) one by one
+
+Hive installs these phases on the FastAPI lifespan. A user-supplied lifespan
+still runs: Hive starts first, then the original lifespan, then Hive shuts
+down after the original lifespan exits.
 
 The same is as with shutdown hooks calling logic.
 

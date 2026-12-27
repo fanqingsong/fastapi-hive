@@ -1,13 +1,10 @@
-
-
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
 from fastapi import FastAPI
-from example.foundation.config import DATABASE_URL
-from fastapi_sqlalchemy import DBSessionMiddleware  # middleware helper
-from fastapi_sqlalchemy import db  # an object to provide global access to a database session
-
 from fastapi_hive.ioc_framework.foundation_container import FoundationMeta
+from fastapi_sqlalchemy import DBSessionMiddleware
+from sqlalchemy import create_engine
+from sqlalchemy.orm import declarative_base
+
+from example.foundation.config import DATABASE_URL
 
 Base = declarative_base()
 engine = create_engine(
@@ -19,12 +16,6 @@ engine = create_engine(
 def add_db_middleware(app: FastAPI, foundation: FoundationMeta):
     app.add_middleware(DBSessionMiddleware, db_url=DATABASE_URL)
 
-    # foundation.state['db'] = db
-
 
 def create_all_tables(app: FastAPI):
-    Base.metadata.create_all(engine)  # Create tables
-    print("-- call create all over ----")
-
-
-
+    Base.metadata.create_all(engine)

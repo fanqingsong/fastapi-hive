@@ -1,13 +1,9 @@
 from fastapi import APIRouter
-
 from fastapi_hive.ioc_framework.registry import Inject
 
-from example.endpoints_package2.house_price2.schema.payload import (
-    HousePredictionPayload)
+from example.endpoints_package2.house_price2.schema.payload import HousePredictionPayload
 from example.endpoints_package2.house_price2.schema.prediction import HousePredictionResult
-
 from example.endpoints_package2.house_price2.service import HousePriceModel
-
 
 router = APIRouter()
 

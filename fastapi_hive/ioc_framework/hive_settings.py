@@ -2,11 +2,11 @@ import inspect
 import json
 import os
 import re
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any
 
 from fastapi_hive.ioc_framework.ioc_config import IoCConfig
-
 
 ENV_PREFIX = "HIVE_"
 FOUNDATION_DIR_NAMES = ("foundation", "foundations")
@@ -24,6 +24,7 @@ _FIELD_ALIASES = {
     "autoconfigure_imports": "AUTOCONFIGURE_IMPORTS",
     "autoconfigure_exclude": "AUTOCONFIGURE_EXCLUDE",
     "runner_imports": "RUNNER_IMPORTS",
+    "enable_process_time_header": "ENABLE_PROCESS_TIME_HEADER",
 }
 
 
@@ -34,7 +35,7 @@ def _known_fields() -> Sequence[str]:
     return tuple(fields)
 
 
-def normalize_key(name: str) -> Optional[str]:
+def normalize_key(name: str) -> str | None:
     key = name.strip()
     if key.startswith(ENV_PREFIX):
         key = key[len(ENV_PREFIX):]
@@ -84,7 +85,7 @@ def _parse_env_value(field: str, raw: str) -> Any:
     return _parse_scalar(text)
 
 
-def _flatten_nested(data: Dict[str, Any]) -> Dict[str, Any]:
+def _flatten_nested(data: dict[str, Any]) -> dict[str, Any]:
     flattened = dict(data)
     autoconfigure = flattened.pop("autoconfigure", None)
     if isinstance(autoconfigure, dict):
@@ -101,7 +102,7 @@ def _flatten_nested(data: Dict[str, Any]) -> Dict[str, Any]:
     return flattened
 
 
-def normalize_mapping(data: Dict[str, Any]) -> Dict[str, Any]:
+def normalize_mapping(data: dict[str, Any]) -> dict[str, Any]:
     normalized = {}
     for key, value in _flatten_nested(data).items():
         field = normalize_key(str(key))
@@ -111,7 +112,7 @@ def normalize_mapping(data: Dict[str, Any]) -> Dict[str, Any]:
     return normalized
 
 
-def load_dotenv_hive_vars(path: Path) -> Dict[str, Any]:
+def load_dotenv_hive_vars(path: Path) -> dict[str, Any]:
     values = {}
     if not path.is_file():
         return values
@@ -127,7 +128,7 @@ def load_dotenv_hive_vars(path: Path) -> Dict[str, Any]:
     return values
 
 
-def load_process_env() -> Dict[str, Any]:
+def load_process_env() -> dict[str, Any]:
     values = {}
     for key, value in os.environ.items():
         if not key.startswith(ENV_PREFIX):
@@ -139,7 +140,7 @@ def load_process_env() -> Dict[str, Any]:
     return values
 
 
-def _unique_paths(paths: Iterable[Path]) -> List[Path]:
+def _unique_paths(paths: Iterable[Path]) -> list[Path]:
     seen = set()
     unique = []
     for path in paths:
@@ -163,7 +164,7 @@ def _is_library_frame(filename: str) -> bool:
     return any(marker in normalized for marker in library_markers)
 
 
-def discover_roots() -> List[Path]:
+def discover_roots() -> list[Path]:
     roots = [Path.cwd()]
     for frame in inspect.stack():
         if _is_library_frame(frame.filename):
@@ -173,7 +174,7 @@ def discover_roots() -> List[Path]:
     return _unique_paths(roots)
 
 
-def _first_existing_dir(roots: Sequence[Path], names: Sequence[str]) -> Optional[str]:
+def _first_existing_dir(roots: Sequence[Path], names: Sequence[str]) -> str | None:
     for root in roots:
         for name in names:
             candidate = root / name
@@ -182,7 +183,7 @@ def _first_existing_dir(roots: Sequence[Path], names: Sequence[str]) -> Optional
     return None
 
 
-def apply_convention(values: Dict[str, Any], roots: Optional[Sequence[Path]] = None):
+def apply_convention(values: dict[str, Any], roots: Sequence[Path] | None = None):
     search_roots = list(roots) if roots is not None else discover_roots()
     foundation = values.get("FOUNDATION_PACKAGE_PATH", DEFAULT_FOUNDATION_PATH)
     uses_default_foundation = foundation == DEFAULT_FOUNDATION_PATH
@@ -200,7 +201,7 @@ def apply_convention(values: Dict[str, Any], roots: Optional[Sequence[Path]] = N
             values["ENDPOINT_PACKAGE_PATHS"] = [found]
 
 
-def resolve_package_paths(values: Dict[str, Any], base: Path) -> None:
+def resolve_package_paths(values: dict[str, Any], base: Path) -> None:
     foundation = values.get("FOUNDATION_PACKAGE_PATH")
     if isinstance(foundation, str) and foundation:
         values["FOUNDATION_PACKAGE_PATH"] = _path_beside(foundation, base)
@@ -227,13 +228,13 @@ def _path_beside(value: str, base: Path) -> str:
     return "./" + text
 
 
-def dump_config(config: IoCConfig) -> Dict[str, Any]:
+def dump_config(config: IoCConfig) -> dict[str, Any]:
     if hasattr(config, "model_dump"):
         return config.model_dump()
     return config.dict()
 
 
-def apply_updates(config: IoCConfig, updates: Dict[str, Any]) -> IoCConfig:
+def apply_updates(config: IoCConfig, updates: dict[str, Any]) -> IoCConfig:
     for field, value in updates.items():
         if field not in _known_fields():
             continue
@@ -242,10 +243,10 @@ def apply_updates(config: IoCConfig, updates: Dict[str, Any]) -> IoCConfig:
 
 
 def collect_hive_settings(
-    overrides: Optional[Dict[str, Any]] = None,
-    roots: Optional[Sequence[Path]] = None,
-) -> Dict[str, Any]:
-    values: Dict[str, Any] = {}
+    overrides: dict[str, Any] | None = None,
+    roots: Sequence[Path] | None = None,
+) -> dict[str, Any]:
+    values: dict[str, Any] = {}
     search_roots = list(roots) if roots is not None else discover_roots()
     for root in search_roots:
         values.update(load_dotenv_hive_vars(root / ".env"))
@@ -260,8 +261,8 @@ def collect_hive_settings(
 
 def apply_hive_settings(
     config: IoCConfig,
-    overrides: Optional[Dict[str, Any]] = None,
-    roots: Optional[Sequence[Path]] = None,
+    overrides: dict[str, Any] | None = None,
+    roots: Sequence[Path] | None = None,
 ) -> IoCConfig:
     updates = collect_hive_settings(
         overrides=overrides,

@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/fanqingsong/fastapi-hive/actions"><img alt="Build status" src="https://github.com/fanqingsong/fastapi-hive/workflows/pytest_flake8/badge.svg"></a>
   <a href="https://codecov.io/gh/fanqingsong/fastapi-hive"><img alt="Coverage" src="https://codecov.io/gh/fanqingsong/fastapi-hive/branch/master/graph/badge.svg"></a>
-  <a href="https://www.python.org/"><img alt="Supported Python versions: 3.8–3.13" src="https://img.shields.io/badge/python-3.8--3.13-blue.svg"></a>
+  <a href="https://www.python.org/"><img alt="Supported Python versions: 3.10–3.14" src="https://img.shields.io/badge/python-3.10--3.14-blue.svg"></a>
   <a href="https://pypi.org/project/fastapi-hive/"><img alt="PyPI version" src="https://badge.fury.io/py/fastapi-hive.svg"></a>
   <a href="https://github.com/fanqingsong/fastapi-hive/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/github/license/fanqingsong/fastapi-hive.svg"></a>
   <a href="https://pepy.tech/project/fastapi-hive"><img alt="Downloads" src="https://pepy.tech/badge/fastapi-hive"></a>
@@ -72,10 +72,10 @@ each child module. It then:
 
 1. discovers decorated modules in the same scan,
    then exposes published values through the hive registry;
-2. registers synchronous and asynchronous startup/shutdown hooks;
+2. registers startup and shutdown through the ASGI lifespan, including apps
+   that already define a custom lifespan;
 3. lets each endpoint mount its `APIRouter` from `startup`;
-4. installs request middleware that runs foundation hooks before and after
-   each request.
+4. installs request middleware that prepares per-request Hive state.
 
 ![FastAPI Hive lifecycle](docs/img/fastapi-hive-lifecycle.svg)
 
@@ -112,7 +112,7 @@ cd fastapi-hive
 pip3 install .
 ```
 
-FastAPI Hive supports Python 3.8 through Python 3.13.
+FastAPI Hive supports Python 3.10 through Python 3.14.
 
 ### 2. Organize the application
 
@@ -183,7 +183,9 @@ export HIVE_ENDPOINT_PACKAGE_PATHS=./pkg1,./pkg2
 
 You can still assign `hive.config.*` in code after construction.
 
-Mount each router with the prefix you want, for example `/api/v1/heartbeat`.
+`api_prefix` is stored on Hive config for conditionals such as
+`on_property="API_PREFIX=/api/v1"`. Mount each router with the prefix you
+want, for example `/api/v1/heartbeat`.
 
 ### 4. Add lifecycle behavior
 
@@ -261,13 +263,12 @@ The included application demonstrates:
 ```bash
 git clone https://github.com/fanqingsong/fastapi-hive.git
 cd fastapi-hive
-pip3 install -e .
-pip install -r requirements.txt
+pip3 install -e ".[example]"
 cp example/.env.example example/.env
 uvicorn example.main:app --reload
 ```
 
-`pip3 install -e .` installs this checkout in editable mode, so the example imports the local `fastapi_hive` package. `make run-example` runs that install and then starts the app.
+`pip3 install -e ".[example]"` installs this checkout in editable mode, so the example imports the local `fastapi_hive` package. `make run-example` runs that install and then starts the app.
 
 Open [http://localhost:8000/docs](http://localhost:8000/docs) to explore the
 generated OpenAPI interface. `GET /hive/routers` lists routes mounted on the

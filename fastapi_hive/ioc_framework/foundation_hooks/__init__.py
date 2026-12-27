@@ -4,7 +4,6 @@ from fastapi_hive.ioc_framework.foundation_hooks.implement import (
     FoundationHooks,
 )
 
-
 __all__ = [
     "FoundationHookCaller",
     "FoundationHooks",

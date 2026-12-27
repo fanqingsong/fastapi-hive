@@ -1,6 +1,6 @@
 import importlib
 import importlib.util
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from collections.abc import Iterable, Sequence
 
 from fastapi_hive.ioc_framework.beans import (
     BeanCondition,
@@ -11,7 +11,7 @@ from fastapi_hive.ioc_framework.beans import (
 from fastapi_hive.ioc_framework.decorators import _feature_enabled
 
 
-def collect_from_module(module, source: str = "scan") -> Tuple[List[BeanDefinition], List[type]]:
+def collect_from_module(module, source: str = "scan") -> tuple[list[BeanDefinition], list[type]]:
     if module is None:
         return [], []
     definitions = []
@@ -36,7 +36,7 @@ def collect_from_module(module, source: str = "scan") -> Tuple[List[BeanDefiniti
     return definitions, autos
 
 
-def collect_from_modules(modules: Iterable) -> Tuple[List[BeanDefinition], List[type]]:
+def collect_from_modules(modules: Iterable) -> tuple[list[BeanDefinition], list[type]]:
     definitions = []
     autos = []
     seen_defs = set()
@@ -57,7 +57,7 @@ def collect_from_modules(modules: Iterable) -> Tuple[List[BeanDefinition], List[
     return definitions, autos
 
 
-def load_entry_point_classes() -> List[Tuple[str, type]]:
+def load_entry_point_classes() -> list[tuple[str, type]]:
     try:
         from importlib.metadata import entry_points
     except ImportError:  # pragma: no cover
@@ -81,7 +81,7 @@ def load_dotted(path: str):
     return getattr(module, attr)
 
 
-def collect_import_classes(paths: Sequence[str]) -> List[Tuple[str, type]]:
+def collect_import_classes(paths: Sequence[str]) -> list[tuple[str, type]]:
     loaded = []
     for path in paths or []:
         if not path or path in ("[]", ".",):
@@ -101,11 +101,11 @@ def _excluded(name: str, cls: type, exclude: Sequence[str]) -> bool:
 def gather_autoconfigure_classes(
     scanned: Sequence[type],
     config,
-) -> List[type]:
+) -> list[type]:
     if not getattr(config, "AUTOCONFIGURE_ENABLED", True):
         return []
     exclude = list(getattr(config, "AUTOCONFIGURE_EXCLUDE", None) or [])
-    by_name: Dict[str, type] = {}
+    by_name: dict[str, type] = {}
     for cls in scanned:
         auto = getattr(cls, "__hive_autoconfigure__", None) or {}
         name = auto.get("name") or cls.__name__
@@ -142,20 +142,22 @@ def _property_enabled(config, dotted: str) -> bool:
     return _feature_enabled(config.FEATURES or {}, dotted)
 
 
-def passes_static_condition(condition: Optional[BeanCondition], config) -> bool:
+def passes_static_condition(condition: BeanCondition | None, config) -> bool:
     condition = condition or BeanCondition()
     if condition.on_import and importlib.util.find_spec(condition.on_import) is None:
         return False
     if condition.profiles and not (set(condition.profiles) & set(config.ACTIVE_PROFILES or [])):
         return False
-    if condition.enabled_when and not _feature_enabled(config.FEATURES or {}, condition.enabled_when):
+    if condition.enabled_when and not _feature_enabled(
+        config.FEATURES or {}, condition.enabled_when
+    ):
         return False
     if condition.on_property and not _property_enabled(config, condition.on_property):
         return False
     return True
 
 
-def sort_autoconfigure(classes: Sequence[type]) -> List[type]:
+def sort_autoconfigure(classes: Sequence[type]) -> list[type]:
     infos = []
     for cls in classes:
         auto = getattr(cls, "__hive_autoconfigure__", None) or {}
@@ -196,10 +198,12 @@ def sort_autoconfigure(classes: Sequence[type]) -> List[type]:
     return ordered
 
 
-def scanned_modules(foundation_container, endpoint_container) -> List:
+def scanned_modules(foundation_container, endpoint_container) -> list:
     modules = []
     for meta in foundation_container.foundations.values():
-        modules.append(meta.imported_module)
+        for module in getattr(meta, "imported_modules", None) or [meta.imported_module]:
+            if module is not None:
+                modules.append(module)
     for meta in endpoint_container.endpoints.values():
         for module in getattr(meta, "imported_modules", None) or [meta.imported_module]:
             if module is not None:
@@ -207,7 +211,7 @@ def scanned_modules(foundation_container, endpoint_container) -> List:
     return modules
 
 
-def build_definitions(modules: Iterable, config) -> Tuple[List[BeanDefinition], List[type]]:
+def build_definitions(modules: Iterable, config) -> tuple[list[BeanDefinition], list[type]]:
     definitions, scanned_autos = collect_from_modules(modules)
     extra_autos = gather_autoconfigure_classes(scanned_autos, config)
     seen = set(scanned_autos)
@@ -225,11 +229,11 @@ def build_definitions(modules: Iterable, config) -> Tuple[List[BeanDefinition], 
     return evaluate_definitions(definitions, config), extra_autos
 
 
-def evaluate_definitions(definitions: Sequence[BeanDefinition], config) -> List[BeanDefinition]:
+def evaluate_definitions(definitions: Sequence[BeanDefinition], config) -> list[BeanDefinition]:
     static = [item for item in definitions if passes_static_condition(item.conditions, config)]
     scan = [item for item in static if item.source != "autoconfigure"]
     auto = [item for item in static if item.source == "autoconfigure"]
-    groups: Dict[str, List[BeanDefinition]] = {}
+    groups: dict[str, list[BeanDefinition]] = {}
     classes = []
     for item in auto:
         name = item.autoconfigure_name or (item.owner_cls.__name__ if item.owner_cls else item.key)

@@ -1,4 +1,4 @@
-from typing import List, Optional, Sequence
+from collections.abc import Sequence
 
 from fastapi import FastAPI
 from loguru import logger
@@ -18,7 +18,7 @@ class ApplicationRunner:
     """Application-level callback after foundation and endpoint startup."""
 
     def __init__(self) -> None:
-        self._app: Optional[FastAPI] = None
+        self._app: FastAPI | None = None
 
     @property
     def app(self):
@@ -32,7 +32,7 @@ class ApplicationRunner:
         pass
 
 
-def collect_runner_classes(modules: Sequence, config: IoCConfig) -> List[type]:
+def collect_runner_classes(modules: Sequence, config: IoCConfig) -> list[type]:
     by_name = {}
 
     def add(cls: type) -> None:

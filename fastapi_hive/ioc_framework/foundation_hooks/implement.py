@@ -1,11 +1,6 @@
-from typing import Optional
-from loguru import logger
-from fastapi_hive.ioc_framework.foundation_container import FoundationContainer, FoundationMeta
-from dependency_injector.wiring import Provide, inject
-from fastapi_hive.ioc_framework.di_contiainer import DIContainer
-from fastapi_hive.ioc_framework.ioc_config import IoCConfig
 from fastapi import FastAPI
-from abc import ABC
+from loguru import logger
+
 from fastapi_hive.ioc_framework.decorators import (
     bind_foundation,
     create_hook,
@@ -13,30 +8,23 @@ from fastapi_hive.ioc_framework.decorators import (
     invoke_sync,
     select_hooks,
 )
+from fastapi_hive.ioc_framework.foundation_container import (
+    FoundationContainer,
+    FoundationMeta,
+)
+from fastapi_hive.ioc_framework.ioc_config import IoCConfig
 
 
-class FoundationHooks(ABC):
-    '''
-    Base class for foundation hooks.
+class FoundationHooks:
+    """Base class for foundation hooks.
 
-    Usage
-    ===
-
-    In your foundation `__init__.py` create a subclass of `FoundationHooks`
-
-    ```python
-    from fastapi_hive.ioc_framework.foundation_hooks import FoundationHooks
-
-
-    class FoundationImpl(FoundationHooks):
-        def configure(self):
-            pass
-    ```
-    '''
+    In the foundation package root, create a subclass of `FoundationHooks`
+    and decorate it with `@foundation`.
+    """
 
     def __init__(self) -> None:
-        self._app: Optional[FastAPI] = None
-        self._foundation: Optional[FoundationMeta] = None
+        self._app: FastAPI | None = None
+        self._foundation: FoundationMeta | None = None
 
     @property
     def app(self):
@@ -59,35 +47,34 @@ class FoundationHooks(ABC):
         pass
 
     def before_endpoint_startup(self):
-        """应用启动时、各 endpoint 执行 startup 之前调用。"""
+        """Called at startup, before each endpoint runs startup."""
         pass
 
     def after_endpoint_startup(self):
-        """应用启动时、各 endpoint 执行 startup 之后调用。"""
+        """Called at startup, after each endpoint runs startup."""
         pass
 
     def before_endpoint_shutdown(self):
-        """应用关闭时、各 endpoint 执行 shutdown 之前调用。"""
+        """Called at shutdown, before each endpoint runs shutdown."""
         pass
 
     def after_endpoint_shutdown(self):
-        """应用关闭时、各 endpoint 执行 shutdown 之后调用。"""
+        """Called at shutdown, after each endpoint runs shutdown."""
         pass
 
 
 class FoundationHookCaller:
-    @inject
     def __init__(
-            self,
-            app: FastAPI,
-            foundation_container: FoundationContainer = Provide[DIContainer.foundation_container],
-            ioc_config: IoCConfig = Provide[DIContainer.ioc_config],
+        self,
+        app: FastAPI,
+        foundation_container: FoundationContainer,
+        ioc_config: IoCConfig,
     ):
         logger.info("foundation hook caller is initializing.")
-
         self._app = app
         self._foundation_container = foundation_container
         self._ioc_config = ioc_config
+        self._instances = {}
 
     def _pairs(self):
         pairs = []
@@ -100,10 +87,14 @@ class FoundationHookCaller:
         return {FastAPI: self._app, FoundationMeta: meta}
 
     def _bind(self, cls, meta):
+        key = (cls, meta.container_name, meta.name)
         context = getattr(self._app.state, "hive", None)
         extras = self._extras(meta)
-        instance = create_hook(cls, context, extras)
-        bind_foundation(instance, self._app, meta)
+        instance = self._instances.get(key)
+        if instance is None:
+            instance = create_hook(cls, context, extras)
+            bind_foundation(instance, self._app, meta)
+            self._instances[key] = instance
         return instance, context, extras
 
     def run_configure(self):
@@ -113,9 +104,8 @@ class FoundationHookCaller:
             invoke_sync(instance, "configure", context, extras=extras)
 
     async def _run(self, method_name: str):
-        context = getattr(self._app.state, "hive", None)
         for cls, meta in self._pairs():
-            instance, _, extras = self._bind(cls, meta)
+            instance, context, extras = self._bind(cls, meta)
             await invoke(instance, method_name, context, extras=extras)
 
     async def run_before_startup_hook(self):

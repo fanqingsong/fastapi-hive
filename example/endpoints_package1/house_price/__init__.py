@@ -1,6 +1,7 @@
-from example.endpoints_package1.house_price.router.implement import router
 from fastapi_hive.ioc_framework.decorators import endpoint
 from fastapi_hive.ioc_framework.endpoint_hooks import EndpointHooks
+
+from example.endpoints_package1.house_price.router.implement import router
 
 
 @endpoint(name="house_price")
